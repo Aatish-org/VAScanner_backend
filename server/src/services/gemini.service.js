@@ -12,7 +12,7 @@ const model = genAI.getGenerativeModel({
 // Analyze threat relevance
 async function analyzeThreat(newsText, tech) {
 
-    const prompt = `
+const prompt = `
 You are a cybersecurity analyst.
 
 Threat Report:
