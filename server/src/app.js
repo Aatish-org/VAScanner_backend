@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const newsRoutes = require('./routes/news');
 const chatRoutes = require('./routes/chat');
-const { analyzeStack } = require("./services/riskAnalyzer.service");
+const { analyzeStack, normalizeStackInput } = require("./services/riskAnalyzer.service");
 const { getPulses } = require("./services/alienVault");
 
 const app = express();
@@ -52,11 +52,20 @@ app.post("/api/analyze-stack", async (req, res) => {
 
   try {
 
-    const { stack } = req.body;
+    const { stack, techStack } = req.body;
+    const inputStack = techStack ?? stack;
 
-    if (!stack) {
+    if (!inputStack) {
       return res.status(400).json({
         error: "Tech stack is required"
+      });
+    }
+
+    const normalizedStack = normalizeStackInput(inputStack);
+
+    if (normalizedStack.length === 0) {
+      return res.status(400).json({
+        error: "Tech stack must contain at least one technology"
       });
     }
 
@@ -64,9 +73,12 @@ app.post("/api/analyze-stack", async (req, res) => {
     const news = await getPulses();
 
     // Analyze using rules + Gemini
-    const report = await analyzeStack(stack, news);
+    const report = analyzeStack(normalizedStack, news);
 
-    res.json(report);
+    res.json({
+      success: true,
+      ...report
+    });
 
   } catch (err) {
 

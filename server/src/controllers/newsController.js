@@ -1,4 +1,5 @@
 const { fetchPulses } = require('../services/alienVault');
+const { analyzeStack, normalizeStackInput } = require('../services/riskAnalyzer.service');
 
 const getNews = async (req, res) => {
   try {
@@ -17,40 +18,33 @@ const getNews = async (req, res) => {
   }
 };
 
-const { calculateRisk, getRiskLevel } = require('../services/riskAnalyzer.service');
-
 const scanTechStack = async (req, res) => {
   try {
-    const { techStack } = req.body;  // expecting array
+    const { techStack, stack } = req.body;
+    const inputStack = techStack ?? stack;
 
-    if (!techStack || !Array.isArray(techStack)) {
+    if (!inputStack) {
       return res.status(400).json({
         success: false,
-        message: "techStack must be an array"
+        message: "techStack is required"
+      });
+    }
+
+    const normalizedStack = normalizeStackInput(inputStack);
+
+    if (normalizedStack.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "techStack must contain at least one technology"
       });
     }
 
     const pulses = await fetchPulses();
-
-    let results = [];
-
-    pulses.forEach(pulse => {
-      const { score, matchedTech } = calculateRisk(techStack, pulse);
-      const risk = getRiskLevel(score);
-
-      if (risk !== "SAFE") {
-        results.push({
-          pulse: pulse.name,
-          risk,
-          matchedTech
-        });
-      }
-    });
+    const report = analyzeStack(normalizedStack, pulses);
 
     res.json({
       success: true,
-      threatsFound: results.length,
-      results
+      ...report
     });
 
   } catch (error) {

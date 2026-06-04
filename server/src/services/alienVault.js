@@ -60,4 +60,6 @@ const fetchPulses = async () => {
   }
 };
 
-module.exports = { fetchPulses }; 
+const getPulses = fetchPulses;
+
+module.exports = { fetchPulses, getPulses };
